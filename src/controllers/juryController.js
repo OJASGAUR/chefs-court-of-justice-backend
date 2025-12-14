@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const Vote = require('../models/Vote');
 const Case = require('../models/Case');
-const { ValidationError, NotFoundError, sendSuccess } = require('../utils/errorHandler');
+const { ValidationError, NotFoundError, ForbiddenError, sendSuccess } = require('../utils/errorHandler');
 
 // @desc    Submit a vote for a case
 // @route   POST /api/jury/vote
@@ -77,6 +77,14 @@ const getCaseResults = async (req, res, next) => {
     const caseToCheck = await Case.findById(caseId);
     if (!caseToCheck) {
       throw new NotFoundError('Case');
+    }
+
+    // Ownership validation for defendants and plaintiffs
+    if (req.user.role === 'defendant' || req.user.role === 'plaintiff') {
+      // Only allow if they submitted this case
+      if (caseToCheck.submittedBy.toString() !== req.user.userId.toString()) {
+        throw new ForbiddenError('You can only view results for your own cases');
+      }
     }
 
     // Get all votes for this case
