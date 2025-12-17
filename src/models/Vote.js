@@ -23,7 +23,6 @@ const voteSchema = new mongoose.Schema(
   }
 );
 
-// Ensure one vote per juror per case
 voteSchema.index({ caseId: 1, jurorId: 1 }, { unique: true });
 
 module.exports = mongoose.model('Vote', voteSchema);

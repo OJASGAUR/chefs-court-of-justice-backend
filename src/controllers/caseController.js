@@ -2,14 +2,10 @@ const mongoose = require('mongoose');
 const Case = require('../models/Case');
 const { NotFoundError, ForbiddenError, ValidationError, sendSuccess } = require('../utils/errorHandler');
 
-// @desc    Submit a new case
-// @route   POST /api/cases
-// @access  Private (defendant/plaintiff only)
 const submitCase = async (req, res, next) => {
   try {
     const { title, argumentText, evidenceFile, roleType } = req.body;
 
-    // Input validation
     if (!title || !argumentText || !roleType) {
       throw new ValidationError('Title, argumentText, and roleType are required');
     }
@@ -27,7 +23,6 @@ const submitCase = async (req, res, next) => {
       throw new ValidationError(`RoleType must be one of: ${validRoleTypes.join(', ')}`);
     }
 
-    // Validate roleType matches user's role
     if (req.user.role !== roleType && req.user.role !== 'defendant' && req.user.role !== 'plaintiff') {
       throw new ForbiddenError('Only defendants and plaintiffs can submit cases');
     }
@@ -47,31 +42,23 @@ const submitCase = async (req, res, next) => {
   }
 };
 
-// @desc    Get all cases with role-based filtering
-// @route   GET /api/cases
-// @access  Private
 const getAllCases = async (req, res, next) => {
   try {
     let query = {};
 
-    // Role-based filtering
     if (req.user.role === 'judge') {
-      // Judge sees all cases
       query = {};
     } else if (req.user.role === 'defendant') {
-      // Defendant sees only their cases with roleType 'defendant'
       query = {
         submittedBy: req.user.userId,
         roleType: 'defendant',
       };
     } else if (req.user.role === 'plaintiff') {
-      // Plaintiff sees only their cases with roleType 'plaintiff'
       query = {
         submittedBy: req.user.userId,
         roleType: 'plaintiff',
       };
     } else if (req.user.role === 'juror') {
-      // Juror sees only approved cases
       query = {
         status: 'approved',
       };
@@ -88,14 +75,10 @@ const getAllCases = async (req, res, next) => {
   }
 };
 
-// @desc    Approve a case
-// @route   PATCH /api/cases/:id/approve
-// @access  Private (judge only)
 const approveCase = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw new ValidationError('Invalid case ID format');
     }
@@ -114,14 +97,10 @@ const approveCase = async (req, res, next) => {
   }
 };
 
-// @desc    Reject a case
-// @route   PATCH /api/cases/:id/reject
-// @access  Private (judge only)
 const rejectCase = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw new ValidationError('Invalid case ID format');
     }
@@ -140,15 +119,11 @@ const rejectCase = async (req, res, next) => {
   }
 };
 
-// @desc    Edit a case
-// @route   PUT /api/cases/:id
-// @access  Private (judge only)
 const editCase = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { title, argumentText, evidenceFile, roleType, status } = req.body;
 
-    // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw new ValidationError('Invalid case ID format');
     }
@@ -158,7 +133,6 @@ const editCase = async (req, res, next) => {
       throw new NotFoundError('Case');
     }
 
-    // Validate and update fields
     if (title !== undefined) {
       if (typeof title !== 'string' || title.trim().length === 0) {
         throw new ValidationError('Title must be a non-empty string');
@@ -201,14 +175,10 @@ const editCase = async (req, res, next) => {
   }
 };
 
-// @desc    Delete a case
-// @route   DELETE /api/cases/:id
-// @access  Private (judge only)
 const deleteCase = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw new ValidationError('Invalid case ID format');
     }
